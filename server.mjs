@@ -64,7 +64,7 @@ export function createApp(
       "Referrer-Policy": "no-referrer",
       "Cross-Origin-Resource-Policy": "same-origin",
       "Content-Security-Policy":
-        "default-src 'self'; img-src 'self' data: blob: https://*.126.net; media-src https://*.126.net https://*.163.com; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+        "default-src 'self'; connect-src 'self' https://*.music.126.net; img-src 'self' data: blob: https://*.126.net; font-src 'self' data:; media-src https://*.126.net https://*.163.com; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
     });
     next();
   });

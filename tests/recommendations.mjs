@@ -256,7 +256,8 @@ try {
     const duetRow = rows.filter({ hasText: "歌曲 333" });
     await duetRow.waitFor();
     await duetRow.evaluate(async (row) => {
-      await Promise.all(row.getAnimations().map((a) => a.finished));
+      const list = row.closest(".recs-list");
+      await Promise.all(list.getAnimations().map((a) => a.finished));
       row.scrollIntoView({ block: "center" });
     });
     const previousBatch = await names();
@@ -272,15 +273,17 @@ try {
     });
     const scroll = await list.evaluate((node) => node.scrollTop);
     assert.ok(scroll > 0);
-    if (touch) await link.tap();
-    else await link.click();
+    // A retried Playwright click can otherwise realign the already visible
+    // artist to the bottom, changing the scroll position before pointerdown.
+    if (touch) await link.tap({ scroll: "none" });
+    else await link.click({ scroll: "none" });
     await page
       .locator(".music-page h1")
       .filter({ hasText: artist.name })
       .waitFor();
     assert.equal(await page.locator(".now b").textContent(), "歌曲 3");
     // Include the case where the exit transition finishes before returning.
-    await page.locator(".full").waitFor({state:"detached"});
+    await page.locator(".full").waitFor({ state: "detached" });
     assert.deepEqual(await queue(), before);
     const back = page.getByTitle("返回上一页");
     await page.locator(".music-page .card").click();

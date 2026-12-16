@@ -386,6 +386,12 @@ form svg {
 .home-content {
   container-type: inline-size;
 }
+.wall-pending {
+  height: calc(50cqw + 76px);
+}
+@media (max-width: 640px) {
+  .wall-pending { height: calc(200cqw + 194px); }
+}
 .album-wall {
   display: grid;
   grid-auto-flow: column;
@@ -427,6 +433,9 @@ form svg {
 .open-album {
   overflow: hidden;
   background: #1c1d20;
+}
+.open-album img {
+  object-fit: cover;
 }
 .play-album {
   position: absolute;

@@ -102,7 +102,8 @@ export async function homePicks(
       picks.push(t);
     }
   }
-  const albums = diverse(picks, 5);
+  const covers = diverse(picks, 8);
+  const albums = covers.slice(0, 5);
   // Prefer songs from outside the wall, filling gaps from those albums only
   // when the history is too short to provide six independent discoveries.
   const wall = new Set(albums.map(albumKey));
@@ -114,7 +115,7 @@ export async function homePicks(
     ],
     10,
   );
-  return { albums, singles: queue.slice(0, 6), queue };
+  return { albums, alternates: covers.slice(5), singles: queue.slice(0, 6), queue };
 }
 
 // The home page shows six tracks, but the player can use the whole selection.

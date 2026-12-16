@@ -11,7 +11,7 @@ import {
   lyricAge,
 } from "./cache";
 import { followDelay, LyricView } from "./LyricView";
-import { Artwork } from "./Artwork";
+import { Artwork, useAlbumWall } from "./Artwork";
 import { SearchBox } from "./SearchBox";
 import { Popup } from "./Popup";
 import { Discovery } from "./Discovery";
@@ -130,18 +130,21 @@ type MusicView = {
   nextOffset?: number;
   scroll: number;
 };
-function homeAlbums(history: Track[], featured: Track[]) {
+function homeAlbums(personal: Track[], featured: Track[]) {
   const albums: Track[] = [];
-  for (const track of [...history, ...featured]) {
-    if (!track.album || !track.pic) continue;
-    // Older history entries have artwork and a name but no album ID.
-    const duplicate = albums.some((other) =>
-      track.albumId && other.albumId
-        ? track.albumId === other.albumId
-        : track.album === other.album && track.pic === other.pic,
-    );
-    if (!duplicate) albums.push(track);
-    if (albums.length === 5) break;
+  for (const group of [personal, featured]) {
+    for (const track of group) {
+      if (!track.album || !track.pic) continue;
+      // Older history entries have artwork and a name but no album ID.
+      const duplicate = albums.some((other) =>
+        track.albumId && other.albumId
+          ? track.albumId === other.albumId
+          : track.album === other.album && track.pic === other.pic,
+      );
+      if (!duplicate) albums.push(track);
+      if (albums.length === 8) break;
+    }
+    if (albums.length >= 5) break;
   }
   return albums;
 }
@@ -937,13 +940,17 @@ function App() {
       live = false;
     };
   }, [cacheReady, seeds, similar, rules]);
-  const albums = useMemo(
-    () =>
-      cacheReady
-        ? homeAlbums([...(picks?.albums ?? []), ...seeds], filtered)
-        : [],
-    [cacheReady, seeds, filtered, picks],
-  );
+  // Resolving an empty recommendation request must not restart cover probes.
+  const suggested = seeds.length && picks?.albums.length ? picks : undefined;
+  const supplementary = suggested?.albums.length === 5 ? undefined : filtered;
+  const candidates = useMemo(() => {
+    if (!cacheReady) return [];
+    const primary = suggested?.albums.length === 5
+      ? [...suggested.albums, ...suggested.alternates]
+      : [...(suggested?.albums ?? []), ...seeds];
+    return homeAlbums(primary, supplementary ?? []);
+  }, [cacheReady, seeds, supplementary, suggested]);
+  const albums = useAlbumWall(candidates);
   const singles = useMemo(() => {
     if (!cacheReady || !picks) return [];
     const skip = new Set(
@@ -2565,6 +2572,9 @@ function App() {
             musicPage(view)
           ) : home ? (
             <div className="home-content">
+              {!!candidates.length && !albums.length && (
+                <div className="wall-pending" aria-hidden="true" />
+              )}
               {albums.length > 0 && (
                 <section
                   className="album-wall"
@@ -2586,7 +2596,8 @@ function App() {
                           }
                         >
                           <Artwork
-                            src={picture(t, i === 0 ? 1200 : 640)}
+                            src={picture(t)}
+                            wall={i === 0 && albums.length === 5 ? "hero" : "tile"}
                             alt=""
                           />
                         </button>
