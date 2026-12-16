@@ -20,17 +20,46 @@
 
 ## 常用操作
 
-| 想做什么 | 在哪里 |
-| --- | --- |
-| 找音乐 | 搜索单曲、歌手、专辑或歌单，点「发现」查看新发行和排行榜 |
-| 收藏歌曲 | 点击播放栏的心形按钮，或右键歌曲加入歌单、创建私密歌单 |
-| 接着听 | 重开后点击播放，从上次进度继续。打开队列可拖动排序、移除和清空 |
-| 看歌词 | 点击左下角封面或歌名。支持翻译、罗马音、逐行跳转和桌面歌词 |
-| 听新歌 | 在播放页切到「推荐」，或从队列开启连续推荐。右键可隐藏歌曲和歌手 |
-| 调整播放 | 在「播放设置」选择预取、淡入淡出和响度均衡。点击音质标签选择音源质量 |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/guide/search.jpg"><img src="docs/guide/search.jpg" width="100%" alt="搜索结果中的单曲、歌手、专辑和歌单分类"></a>
+      <p><strong>找音乐</strong>　搜索后切换单曲、歌手、专辑或歌单。想看新发行和排行榜，点「发现」。</p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/guide/save.png"><img src="docs/guide/save.png" width="100%" alt="歌曲右键菜单中的喜欢和加入歌单"></a>
+      <p><strong>收藏歌曲</strong>　点播放栏的心形按钮标记喜欢。右键歌曲，选「加入歌单」，也可以新建私密歌单。</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/guide/queue.png"><img src="docs/guide/queue.png" width="100%" alt="播放队列左侧的拖动手柄和顶部的清空按钮"></a>
+      <p><strong>接着听</strong>　重开后点播放，从上次进度继续。拖动队列左侧序号排序，右键移除单曲，点垃圾桶清空队列。</p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/guide/settings.png"><img src="docs/guide/settings.png" width="100%" alt="播放设置中的预取下一首、淡入淡出和响度均衡"></a>
+      <p><strong>调整播放</strong>　在右上角「播放设置」调整预取、淡入淡出和响度均衡。点播放栏的音质标签切换音质。</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/guide/lyrics.png"><img src="docs/guide/lyrics.png" width="100%" alt="同步歌词与右上角的翻译和罗马音开关"></a>
+      <p><strong>看歌词</strong>　点左下角的封面或歌名，点歌词跳转。右上角可开关翻译和罗马音，主界面可打开桌面歌词。</p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/guide/recommendations.png"><img src="docs/guide/recommendations.png" width="100%" alt="推荐页中的换一批和下一首播放"></a>
+      <p><strong>听新歌</strong>　在播放页切到「推荐」，或点队列顶部的星光图标开启连续推荐。右键可隐藏歌曲或屏蔽歌手。</p>
+    </td>
+  </tr>
+</table>
 
 歌曲、试听范围和可用音质由网易云音乐及账号权限决定。喜欢和歌单编辑会同步到网易云账号。Nora 不提供音频下载。
 
 [更新与本地数据](docs/usage.md) · [开发与测试](docs/development.md) · [反馈问题](https://github.com/aa1083873378-max/Nora-Music/issues)
+
+## Contributors
+
+- [Legacy](https://github.com/aa1083873378-max) · 项目作者与维护者
+- [Codex](https://github.com/codex)（OpenAI）· AI 辅助开发、性能优化、测试与文档
 
 Nora 与网易云音乐无隶属关系。
