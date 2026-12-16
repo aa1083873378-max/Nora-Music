@@ -23,8 +23,8 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="docs/guide/search.jpg"><img src="docs/guide/search.jpg" width="100%" alt="搜索结果中的单曲、歌手、专辑和歌单分类"></a>
-      <p><strong>找音乐</strong>　搜索后切换单曲、歌手、专辑或歌单。想看新发行和排行榜，点「发现」。</p>
+      <a href="docs/guide/find-music.jpg"><img src="docs/guide/find-music.jpg" width="100%" alt="左侧栏的「发现」入口，以及右侧搜索结果中的单曲、歌手、专辑和歌单分类"></a>
+      <p><strong>找音乐</strong>　点左侧栏的<a href="docs/guide/discover.jpg">「发现」</a>查看新发行和排行榜。搜索后可切换单曲、歌手、专辑或歌单。</p>
     </td>
     <td width="50%" valign="top">
       <a href="docs/guide/save.png"><img src="docs/guide/save.png" width="100%" alt="歌曲右键菜单中的喜欢和加入歌单"></a>
