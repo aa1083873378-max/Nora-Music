@@ -17,7 +17,6 @@
 
 - **Windows**　运行安装包，打开 Nora，用网易云音乐 App 扫码登录。无需另装 Node.js。
 - **本地网页**　在 Windows x64 上安装 [Node.js 24.2 或更高版本](https://nodejs.org/zh-cn/download)，解压整个 Web 压缩包，双击 `Nora.cmd`。使用期间保持终端开启。
-- **旧版迁移**　0.1.x 用户请手动安装一次新版。之后从本仓库自动更新，无需 GitHub 账号。
 
 ## 常用操作
 
