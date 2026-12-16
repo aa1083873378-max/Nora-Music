@@ -449,6 +449,7 @@ function HomeSingles({
 
 function Recommendations({
   active,
+  visible,
   current,
   history,
   similar,
@@ -463,6 +464,7 @@ function Recommendations({
   menu: (event: React.MouseEvent<HTMLDivElement>, t: Track) => void;
   rules: Exclusions;
   active: boolean;
+  visible: boolean;
   current: Track;
   history: Track[];
   similar: ReturnType<typeof similarCache>;
@@ -480,6 +482,16 @@ function Recommendations({
   const [status, setStatus] = useState("");
   const request = useRef<AbortController | null>(null);
   const earlier = useRef<Track[]>([]);
+  const listRef = useRef<HTMLDivElement>(null);
+  const returnPosition = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    // The cover transition can finish and hide the player while the artist
+    // page is open. Restore the list before the first frame on the way back.
+    if (visible && returnPosition.current !== null && listRef.current) {
+      listRef.current.scrollTop = returnPosition.current;
+      returnPosition.current = null;
+    }
+  }, [visible]);
   const { loading, onReady, reset } = useCoverBatch(items.length, fetching);
 
   async function load() {
@@ -540,6 +552,11 @@ function Recommendations({
       {items.length > 0 && (
         <div
           className="recs-list rec-content"
+          ref={listRef}
+          onClickCapture={(event) => {
+            if ((event.target as Element).closest(".artist-link"))
+              returnPosition.current = event.currentTarget.scrollTop;
+          }}
           key={Math.max(1, batch)}
           aria-label="推荐歌曲"
           inert={loading}
@@ -2735,6 +2752,7 @@ function App() {
               rules={rules}
               menu={showMenu}
               active={(full || retained) && recommending}
+              visible={full && recommending}
               current={current}
               history={history}
               similar={similar}

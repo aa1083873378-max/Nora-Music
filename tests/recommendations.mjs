@@ -279,6 +279,8 @@ try {
       .filter({ hasText: artist.name })
       .waitFor();
     assert.equal(await page.locator(".now b").textContent(), "歌曲 3");
+    // Include the case where the exit transition finishes before returning.
+    await page.locator(".full").waitFor({state:"detached"});
     assert.deepEqual(await queue(), before);
     const back = page.getByTitle("返回上一页");
     await page.locator(".music-page .card").click();

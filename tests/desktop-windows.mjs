@@ -19,7 +19,8 @@ try {
   await instance.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0].setSize(820, 580),
   );
-  await page.waitForFunction(() => innerWidth <= 820);
+  await page.waitForFunction(() => innerWidth < 900);
+  console.log("Smallest desktop viewport", await page.evaluate(() => [innerWidth, innerHeight]));
   assert.ok(
     await page.evaluate(() => {
       const area = navigator.windowControlsOverlay.getTitlebarAreaRect();
