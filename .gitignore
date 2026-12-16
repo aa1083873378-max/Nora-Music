@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.log
+.local/
+release/
+.updates/
+.env
+.env.*
+*.dpapi
+*.sqlite*
+*.pfx
+*.pem
+*.key
+login.dat
+access.dat

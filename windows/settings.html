@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:"
+    />
+    <title>Nora · 应用更新</title>
+    <script type="module" src="./settings.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>Nora</strong><span id="version"></span>
+      <button id="close" aria-label="关闭">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6" /></svg>
+      </button>
+    </header>
+    <main>
+      <div id="wave" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <h1 id="status" role="status">应用更新</h1>
+      <p id="detail"></p>
+      <progress max="100" value="0" hidden></progress>
+      <div class="actions">
+        <button id="check" disabled>检查更新</button
+        ><button id="website">发布页 ↗</button>
+      </div>
+    </main>
+    <section>
+      <div>
+        启动时检查更新<button
+          id="toggle"
+          role="switch"
+          aria-label="自动更新"
+        ></button>
+      </div>
+      <div>
+        <label for="route">下载线路</label>
+        <select id="route">
+          <option value="system">GitHub · 跟随系统</option>
+          <option value="mirror">gh-proxy.org · 第三方</option>
+        </select>
+      </div>
+      <button id="remove" hidden>移除旧令牌</button>
+      <small id="error" role="alert"></small>
+    </section>
+  </body>
+</html>
