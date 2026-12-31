@@ -10,6 +10,8 @@ export function updateManager({
   notify,
   launch,
   find = findRelease,
+  autoInstall = true,
+  currentInstallerName = "Nora-Setup-" + version + "-x64.exe",
 }) {
   let ready,
     checking,
@@ -36,6 +38,10 @@ export function updateManager({
       controller.signal.throwIfAborted();
       const { update, source, download } = result;
       if (!update) return publish("current", { source });
+      if (!autoInstall) {
+        ready = { update };
+        return publish("available", { source, next: update.version });
+      }
       publish("downloading", { source, next: update.version });
       const file = await prepareUpdate(folder, update, download, (percent) => {
         if (state.percent !== percent) publish("downloading", { percent });
@@ -58,10 +64,11 @@ export function updateManager({
   return {
     state,
     check,
+    readyUpdate: () => ready?.update,
     async start() {
       // Remove completed installers only after the installed version catches up.
       for (const name of await readdir(folder).catch(() => [])) {
-        if (name === "Nora-Setup-" + version + "-x64.exe")
+        if (name === currentInstallerName)
           await rm(join(folder, name), { force: true }).catch(() => {});
       }
       if (state.enabled) await check();
@@ -78,7 +85,7 @@ export function updateManager({
       } else return check();
     },
     async install(restart) {
-      if (!ready || !state.enabled || installing) return false;
+      if (!autoInstall || !ready || !state.enabled || installing) return false;
       installing = true;
       publish("installing");
       try {
@@ -86,7 +93,7 @@ export function updateManager({
           throw Error("integrity");
         const args = ["/S", "--updated"];
         if (restart) args.push("--force-run");
-        await launch(ready.file, args);
+        await launch(ready.file, args, restart);
         return true;
       } catch (e) {
         installing = false;

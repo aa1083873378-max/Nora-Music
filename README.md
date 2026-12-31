@@ -1,13 +1,25 @@
 <div align="center">
   <img src="build/Nora.png" width="76" alt="">
   <h1>Nora</h1>
-  <p>为网易云音乐账号设计的第三方播放器 · Windows 与本地网页</p>
+  <p>为网易云音乐账号设计的第三方播放器 · Windows、macOS、Linux 与本地网页</p>
   <p>
-    <strong><a href="https://github.com/aa1083873378-max/Nora-Music/releases/download/v0.2.0/Nora-Setup-0.2.0-x64.exe">下载 Windows x64</a></strong>
+    <strong><a href="https://github.com/aa1083873378-max/Nora-Music/releases/download/v0.3.0/Nora-Setup-0.3.0-x64.exe">Windows x64</a></strong>
     &nbsp; · &nbsp;
-    <a href="https://github.com/aa1083873378-max/Nora-Music/releases/download/v0.2.0/Nora-Web-0.2.0.zip">下载本地网页版</a>
+    <a href="https://github.com/aa1083873378-max/Nora-Music/releases/download/v0.3.0/Nora-Setup-0.3.0-arm64.exe">Windows ARM64</a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/aa1083873378-max/Nora-Music/releases/latest">最新发布</a>
+    <a href="https://github.com/aa1083873378-max/Nora-Music/releases/download/v0.3.0/Nora-0.3.0-mac-arm64.dmg">macOS (M 系列)</a>
+    &nbsp; · &nbsp;
+    <a href="https://github.com/aa1083873378-max/Nora-Music/releases/download/v0.3.0/Nora-0.3.0-mac-x64.dmg">macOS (Intel)</a>
+    <br>
+    <a href="https://github.com/aa1083873378-max/Nora-Music/releases/download/v0.3.0/Nora-0.3.0-linux-x64.AppImage">Linux x64 AppImage</a>
+    &nbsp; · &nbsp;
+    <a href="https://github.com/aa1083873378-max/Nora-Music/releases/download/v0.3.0/Nora-0.3.0-linux-x64.deb">deb</a>
+    &nbsp; · &nbsp;
+    <a href="https://github.com/aa1083873378-max/Nora-Music/releases/download/v0.3.0/Nora-0.3.0-linux-arm64.AppImage">Linux ARM64</a>
+    &nbsp; · &nbsp;
+    <a href="https://github.com/aa1083873378-max/Nora-Music/releases/download/v0.3.0/Nora-Web-0.3.0.zip">本地网页版</a>
+    &nbsp; · &nbsp;
+    <a href="https://github.com/aa1083873378-max/Nora-Music/releases/latest">全部下载</a>
   </p>
 </div>
 
@@ -15,8 +27,10 @@
 
 ## 开始听歌
 
-- **Windows**　运行安装包，打开 Nora，用网易云音乐 App 扫码登录。无需另装 Node.js。
-- **本地网页**　在 Windows x64 上安装 [Node.js 24.2 或更高版本](https://nodejs.org/zh-cn/download)，解压整个 Web 压缩包，双击 `Nora.cmd`。使用期间保持终端开启。
+- **Windows（x64 / ARM64）**　运行安装包，打开 Nora，用网易云音乐 App 扫码登录。无需另装 Node.js。
+- **macOS（Apple Silicon / Intel）**　打开 `.dmg` 并将 Nora 拖入「应用程序」。因未进行商业公证，首次打开若提示无法验证或已损坏，请在终端执行 `xattr -cr /Applications/Nora.app`。
+- **Linux（x64 / ARM64）**　AppImage 版执行 `chmod +x Nora-*.AppImage` 后直接运行；Debian / Ubuntu 也可使用 `sudo apt install ./Nora-*.deb`。
+- **本地网页（跨平台）**　安装 [Node.js 24.2 或更高版本](https://nodejs.org/zh-cn/download)，解压整个 Web 压缩包，按系统运行 `Nora.cmd`（Windows）、`Nora.command`（macOS）或 `./nora.sh`（Linux）。使用期间保持终端开启。
 
 ## 常用操作
 

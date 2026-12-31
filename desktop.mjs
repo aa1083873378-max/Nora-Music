@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, Menu } from "electron";
+import { app, BrowserWindow, dialog, Menu, nativeTheme } from "electron";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { startService } from "./server.mjs";
@@ -8,22 +8,41 @@ const testing = process.argv.includes("--nora-test-session");
 const updates =
   app.isPackaged &&
   !testing &&
-  process.platform === "win32" &&
-  process.arch === "x64";
-// Reuse the pre-rename Chromium profile on upgrade, respecting explicit profiles.
-const oldProfile = join(app.getPath("appData"), "Nidal");
-if (
-  !testing &&
-  !app.commandLine.hasSwitch("user-data-dir") &&
-  existsSync(oldProfile)
-) {
-  app.setPath("userData", oldProfile);
+  ["x64", "arm64"].includes(process.arch) &&
+  ["win32", "darwin", "linux"].includes(process.platform);
+// Reuse the pre-rename Chromium profile on Windows upgrades, respecting explicit profiles.
+if (process.platform === "win32") {
+  const oldProfile = join(app.getPath("appData"), "Nidal");
+  if (
+    !testing &&
+    !app.commandLine.hasSwitch("user-data-dir") &&
+    existsSync(oldProfile)
+  ) {
+    app.setPath("userData", oldProfile);
+  }
 }
 let window, server, service, url, closeTimer;
 
+function windowIcon() {
+  if (process.platform === "win32")
+    return app.isPackaged ? undefined : join(app.getAppPath(), "build/icon.ico");
+  if (process.platform === "linux")
+    return join(app.getAppPath(), "build/Nora.png");
+  return app.isPackaged ? undefined : join(app.getAppPath(), "build/Nora.png");
+}
+
 async function start() {
-  app.setAppUserModelId("music.nidal.desktop");
-  Menu.setApplicationMenu(null);
+  nativeTheme.themeSource = "dark";
+  if (process.platform === "win32") app.setAppUserModelId("music.nidal.desktop");
+  if (process.platform === "darwin")
+    Menu.setApplicationMenu(
+      Menu.buildFromTemplate([
+        { role: "appMenu" },
+        { role: "editMenu" },
+        { role: "windowMenu" },
+      ]),
+    );
+  else Menu.setApplicationMenu(null);
   ({ server, service, url } = await startService(testing));
   if (updates) startUpdates(() => window, url);
   await openWindow();
@@ -32,7 +51,7 @@ async function openWindow() {
   clearTimeout(closeTimer);
   window = new BrowserWindow({
     title: "Nora",
-    icon: app.isPackaged ? undefined : join(app.getAppPath(), "build/icon.ico"),
+    icon: windowIcon(),
     width: 1440,
     height: 920,
     minWidth: 820,
@@ -102,7 +121,17 @@ if (!app.requestSingleInstanceLock()) {
     window.show();
     window.focus();
   });
+  app.on("activate", () => {
+    if (!url) return;
+    if (!window || window.isDestroyed()) void openWindow();
+    else {
+      if (window.isMinimized()) window.restore();
+      window.show();
+      window.focus();
+    }
+  });
   app.on("window-all-closed", () => {
+    if (process.platform === "darwin" && !testing) return;
     if (!server) return app.quit();
     function quitWhenUnused() {
       if (!window?.isDestroyed()) return;

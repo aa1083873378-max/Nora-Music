@@ -16,6 +16,7 @@ function display(s) {
     idle: ["自动更新已关闭", ""],
     checking: ["正在检查更新…", ""],
     current: ["已是最新版本", ""],
+    available: ["发现新版本 " + s.next, "点击下方按钮下载新版本安装包"],
     downloading: ["正在下载 " + s.next + " · " + s.percent + "%", ""],
     ready: ["版本 " + s.next + " 已就绪", "退出时自动安装"],
     installing: ["正在准备安装…", ""],
@@ -32,7 +33,7 @@ function display(s) {
   $("status").textContent = title;
   $("detail").textContent = detail;
   $("detail").hidden = !detail;
-  $("version").textContent = "Windows · " + s.version;
+  $("version").textContent = (s.platform || "Windows") + " · " + s.version;
   $("toggle").setAttribute("aria-checked", String(s.enabled));
   $("toggle").disabled = busy || !s.installed || phase === "installing";
   $("route").value = s.route;
@@ -47,17 +48,20 @@ function display(s) {
   $("check").textContent =
     phase === "ready"
       ? "立即重启安装"
-      : busy
-        ? "暂停"
-        : phase === "paused"
-          ? "继续更新"
-          : "检查更新";
+      : phase === "available"
+        ? "下载更新"
+        : busy
+          ? "暂停"
+          : phase === "paused"
+            ? "继续更新"
+            : "检查更新";
 }
 async function act(name) {
   $("error").textContent = "";
   if (name === "close") return window.close();
   if (name === "check") {
     if (phase === "ready") name = "install";
+    else if (phase === "available") name = "download";
     else if (["checking", "downloading"].includes(phase)) name = "pause";
   }
   try {

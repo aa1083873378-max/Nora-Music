@@ -10,6 +10,7 @@ import {
   prepareUpdate,
   findRelease,
   rangedDownload,
+  TARGETS,
 } from "../windows/updates.mjs";
 import { updateManager } from "../windows/manager.mjs";
 
@@ -218,4 +219,86 @@ test("Windows checks once at startup, respects opt-out and allows manual updates
   await manager.setEnabled(true);
   assert.equal(await manager.install(true), true);
   assert.deepEqual(launched, [["/S", "--updated", "--force-run"]]);
+});
+
+test("All release targets verify signatures and reject cross-target substitution", () => {
+  const digest = "sha256:" + createHash("sha256").update(content).digest("hex");
+  const allTargets = Object.entries(TARGETS);
+  const assets = allTargets.map(([, spec], i) => ({
+    id: i + 1,
+    name: spec.file("0.3.0"),
+    size: content.length,
+    state: "uploaded",
+    digest,
+  }));
+  const body = allTargets
+    .map(
+      ([, spec], i) =>
+        spec.header +
+        ": " +
+        sign(null, signedBytes(assets[i]), privateKey).toString("base64"),
+    )
+    .join("\n");
+  const releases = [{ tag_name: "v0.3.0", assets, body }];
+  for (const [kind, spec] of allTargets) {
+    const picked = selectUpdate(
+      releases,
+      "0.2.0",
+      publicKey,
+      kind === "web",
+      kind,
+    );
+    assert.equal(picked?.name, spec.file("0.3.0"));
+    assert.equal(picked?.version, "0.3.0");
+  }
+  // Substitute Windows x64 signature onto macOS arm64 header and ensure rejection.
+  const winSig = sign(null, signedBytes(assets[0]), privateKey).toString(
+    "base64",
+  );
+  const badBody = body.replace(
+    new RegExp(TARGETS["darwin-arm64"].header + ": .*"),
+    TARGETS["darwin-arm64"].header + ": " + winSig,
+  );
+  assert.throws(
+    () =>
+      selectUpdate(
+        [{ tag_name: "v0.3.0", assets, body: badBody }],
+        "0.2.0",
+        publicKey,
+        false,
+        "darwin-arm64",
+      ),
+    /signature/,
+  );
+});
+
+test("Manual-install targets report available without downloading bytes", async (t) => {
+  const dir = await folder(t);
+  let downloads = 0;
+  const manager = updateManager({
+    version: "0.2.0",
+    folder: dir,
+    enabled: true,
+    autoInstall: false,
+    notify() {},
+    async find() {
+      return {
+        update: info,
+        source: "test",
+        download: () => {
+          downloads++;
+          return [content];
+        },
+      };
+    },
+    launch() {
+      throw Error("should not launch");
+    },
+  });
+  await manager.check();
+  assert.equal(manager.state.phase, "available");
+  assert.equal(manager.state.next, info.version);
+  assert.equal(manager.readyUpdate()?.name, info.name);
+  assert.equal(downloads, 0);
+  assert.equal(await manager.install(true), false);
 });

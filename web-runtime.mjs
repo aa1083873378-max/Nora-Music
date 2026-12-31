@@ -24,11 +24,40 @@ const local = join(import.meta.dirname, ".updates");
 const version = JSON.parse(
   await readFile(new URL("./package.json", import.meta.url), "utf8"),
 ).version;
-const tar = join(
-  process.env.SystemRoot || "C:\\Windows",
-  "System32",
-  "tar.exe",
-);
+
+function launchBrowser(url) {
+  if (process.platform === "win32")
+    execFile(
+      "rundll32.exe",
+      ["url.dll,FileProtocolHandler", url],
+      { windowsHide: true },
+      () => {},
+    );
+  else if (process.platform === "darwin") execFile("open", [url], () => {});
+  else execFile("xdg-open", [url], () => {});
+}
+
+async function extractZip(file, staging) {
+  if (process.platform === "win32") {
+    const tar = join(
+      process.env.SystemRoot || "C:\\Windows",
+      "System32",
+      "tar.exe",
+    );
+    await run(tar, ["-xf", file, "-C", staging], { windowsHide: true });
+    return;
+  }
+  if (process.platform === "darwin") {
+    await run("/usr/bin/ditto", ["-x", "-k", file, staging]);
+    return;
+  }
+  try {
+    await run("unzip", ["-q", file, "-d", staging]);
+  } catch (e) {
+    if (e?.code !== "ENOENT") throw e;
+    await run("python3", ["-m", "zipfile", "-e", file, staging]);
+  }
+}
 
 // The running service never changes under a player. Stage the complete signed
 // archive first, then publish just its manifest via an atomic rename.
@@ -62,7 +91,7 @@ export async function resolveRuntime(folder, current) {
   if (!existsSync(entry)) {
     const staging = await mkdtemp(join(folder, "unpack-"));
     try {
-      await run(tar, ["-xf", file, "-C", staging], { windowsHide: true });
+      await extractZip(file, staging);
       const pkg = JSON.parse(
         await readFile(join(staging, "package.json"), "utf8"),
       );
@@ -84,10 +113,7 @@ export async function launch(folder, openBrowser = true) {
   const { startService } = await import("./server.mjs");
   const { url, server, service } = await startService();
   console.log("Nora Web " + version + "  " + url);
-  if (openBrowser)
-    execFile("rundll32.exe", ["url.dll,FileProtocolHandler", url], {
-      windowsHide: true,
-    });
+  if (openBrowser) launchBrowser(url);
   if (!server || process.env.NORA_NO_UPDATE === "1") return;
   const route =
     process.env.NORA_UPDATE_ROUTE === "mirror" ? "mirror" : "system";

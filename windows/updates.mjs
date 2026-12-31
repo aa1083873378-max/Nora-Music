@@ -12,11 +12,80 @@ const rank = (v) => v.split(".").reduce((n, x) => n * 10000 + Number(x), 0);
 export const releasesURL = "https://github.com/" + repo + "/releases";
 const accelerator = "https://gh-proxy.org/";
 
+export const TARGETS = {
+  "win32-x64": {
+    label: "Nora Windows x64",
+    header: "Nora-Windows-Ed25519",
+    shaLabel: "Windows SHA-256",
+    file: (v) => "Nora-Setup-" + v + "-x64.exe",
+  },
+  "win32-arm64": {
+    label: "Nora Windows arm64",
+    header: "Nora-Windows-arm64-Ed25519",
+    shaLabel: "Windows ARM64 SHA-256",
+    file: (v) => "Nora-Setup-" + v + "-arm64.exe",
+  },
+  "darwin-arm64": {
+    label: "Nora macOS arm64",
+    header: "Nora-macOS-arm64-Ed25519",
+    shaLabel: "macOS Apple Silicon SHA-256",
+    file: (v) => "Nora-" + v + "-mac-arm64.dmg",
+  },
+  "darwin-x64": {
+    label: "Nora macOS x64",
+    header: "Nora-macOS-x64-Ed25519",
+    shaLabel: "macOS Intel SHA-256",
+    file: (v) => "Nora-" + v + "-mac-x64.dmg",
+  },
+  "linux-x64-appimage": {
+    label: "Nora Linux x64 AppImage",
+    header: "Nora-Linux-x64-AppImage-Ed25519",
+    shaLabel: "Linux x64 AppImage SHA-256",
+    file: (v) => "Nora-" + v + "-linux-x64.AppImage",
+  },
+  "linux-arm64-appimage": {
+    label: "Nora Linux arm64 AppImage",
+    header: "Nora-Linux-arm64-AppImage-Ed25519",
+    shaLabel: "Linux ARM64 AppImage SHA-256",
+    file: (v) => "Nora-" + v + "-linux-arm64.AppImage",
+  },
+  "linux-x64-deb": {
+    label: "Nora Linux x64 deb",
+    header: "Nora-Linux-x64-deb-Ed25519",
+    shaLabel: "Linux x64 deb SHA-256",
+    file: (v) => "Nora-" + v + "-linux-x64.deb",
+  },
+  "linux-arm64-deb": {
+    label: "Nora Linux arm64 deb",
+    header: "Nora-Linux-arm64-deb-Ed25519",
+    shaLabel: "Linux ARM64 deb SHA-256",
+    file: (v) => "Nora-" + v + "-linux-arm64.deb",
+  },
+  web: {
+    label: "Nora Web",
+    header: "Nora-Web-Ed25519",
+    shaLabel: "Web SHA-256",
+    file: (v) => "Nora-Web-" + v + ".zip",
+  },
+};
+
+function labelForName(name) {
+  if (name.startsWith("Nora-Web-")) return TARGETS.web.label;
+  if (name.endsWith("-arm64.exe")) return TARGETS["win32-arm64"].label;
+  if (name.endsWith("-mac-arm64.dmg")) return TARGETS["darwin-arm64"].label;
+  if (name.endsWith("-mac-x64.dmg")) return TARGETS["darwin-x64"].label;
+  if (name.endsWith("-linux-x64.AppImage"))
+    return TARGETS["linux-x64-appimage"].label;
+  if (name.endsWith("-linux-arm64.AppImage"))
+    return TARGETS["linux-arm64-appimage"].label;
+  if (name.endsWith("-linux-x64.deb")) return TARGETS["linux-x64-deb"].label;
+  if (name.endsWith("-linux-arm64.deb"))
+    return TARGETS["linux-arm64-deb"].label;
+  return TARGETS["win32-x64"].label;
+}
+
 export function signedBytes({ name, size, digest }) {
-  const platform = name.startsWith("Nora-Web-")
-    ? "Nora Web"
-    : "Nora Windows x64";
-  return Buffer.from([platform, name, size, digest].join("\n"));
+  return Buffer.from([labelForName(name), name, size, digest].join("\n"));
 }
 
 export function selectUpdate(
@@ -24,9 +93,16 @@ export function selectUpdate(
   installed,
   key = releaseKey,
   web = false,
+  target = "win32-x64",
 ) {
   if (!stable.test(installed) || !Array.isArray(releases))
     throw Error("version");
+  const spec = TARGETS[web ? "web" : target];
+  if (!spec) throw Error("target");
+  const sigPattern = new RegExp(
+    "^" + spec.header + ": ([A-Za-z0-9+/]{86}==)\\r?$",
+    "m",
+  );
   let best;
   for (const r of releases) {
     if (r.draft || r.prerelease || !r.tag_name?.startsWith("v")) continue;
@@ -36,19 +112,13 @@ export function selectUpdate(
       rank(version) <= rank(best?.version ?? installed)
     )
       continue;
-    const name = web
-      ? "Nora-Web-" + version + ".zip"
-      : "Nora-Setup-" + version + "-x64.exe";
+    const name = spec.file(version);
     const asset = r.assets?.find(
       (a) => a.name === name && a.state === "uploaded",
     );
     if (!asset) continue;
     const { size, id, digest } = asset;
-    const signature = r.body?.match(
-      web
-        ? /^Nora-Web-Ed25519: ([A-Za-z0-9+/]{86}==)\r?$/m
-        : /^Nora-Windows-Ed25519: ([A-Za-z0-9+/]{86}==)\r?$/m,
-    )?.[1];
+    const signature = r.body?.match(sigPattern)?.[1];
     if (
       !signature ||
       !Number.isSafeInteger(id) ||
@@ -83,6 +153,7 @@ export async function findRelease(
   signal,
   request = fetch,
   web = false,
+  target = "win32-x64",
 ) {
   const proxy = route === "mirror" ? accelerator : "";
   const api = "https://api.github.com/repos/" + repo + "/releases?per_page=20";
@@ -109,7 +180,7 @@ export async function findRelease(
       signal.throwIfAborted();
       continue;
     }
-    const update = selectUpdate(releases, version, releaseKey, web);
+    const update = selectUpdate(releases, version, releaseKey, web, target);
     const source = proxy ? "GH-Proxy" : "GitHub";
     if (!update) return { source };
     const asset =

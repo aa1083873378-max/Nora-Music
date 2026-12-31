@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-if not exist "node_modules\@primno\dpapi" (
+if not exist "node_modules\express" (
   call npm ci || goto fail
 )
 node launch.mjs

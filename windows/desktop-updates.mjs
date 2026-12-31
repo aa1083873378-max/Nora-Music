@@ -1,36 +1,118 @@
 import { app, BrowserWindow, ipcMain, net, shell } from "electron";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { findRelease, releasesURL } from "./updates.mjs";
+import { findRelease, releasesURL, TARGETS } from "./updates.mjs";
 import { updateManager } from "./manager.mjs";
 
+function resolveProfile(version) {
+  if (process.platform === "win32") {
+    const target = "win32-" + process.arch;
+    return {
+      target,
+      platform: process.arch === "arm64" ? "Windows ARM64" : "Windows",
+      installed: existsSync(
+        join(dirname(process.execPath), "Uninstall Nora.exe"),
+      ),
+      autoInstall: true,
+      currentInstallerName: TARGETS[target]?.file(version),
+    };
+  }
+  if (process.platform === "linux" && process.env.APPIMAGE) {
+    const target = "linux-" + process.arch + "-appimage";
+    return {
+      target,
+      platform: process.arch === "arm64" ? "Linux ARM64" : "Linux",
+      installed: true,
+      autoInstall: true,
+      currentInstallerName: TARGETS[target]?.file(version),
+    };
+  }
+  if (process.platform === "linux") {
+    const target = "linux-" + process.arch + "-deb";
+    return {
+      target,
+      platform: process.arch === "arm64" ? "Linux ARM64" : "Linux",
+      installed:
+        process.execPath.startsWith("/opt/") ||
+        process.execPath.startsWith("/usr/"),
+      autoInstall: false,
+      currentInstallerName: TARGETS[target]?.file(version),
+    };
+  }
+  const target = "darwin-" + process.arch;
+  return {
+    target,
+    platform: process.arch === "arm64" ? "macOS" : "macOS Intel",
+    installed: !process.execPath.startsWith("/Volumes/"),
+    autoInstall: false,
+    currentInstallerName: TARGETS[target]?.file(version),
+  };
+}
+
 export function startUpdates(getWindow, origin) {
+  const version = app.getVersion();
+  const profile = resolveProfile(version);
   const dir = join(app.getPath("userData"), "windows-updates");
   const mirror = join(dir, "mirror");
   const disabled = join(dir, "disabled");
   const page = join(app.getAppPath(), "dist", "windows", "settings.html");
-  const installed = existsSync(
-    join(dirname(process.execPath), "Uninstall Nora.exe"),
-  );
+  const { installed, autoInstall, target, platform, currentInstallerName } =
+    profile;
   let settings,
     exiting = false;
   const manager = updateManager({
-    version: app.getVersion(),
+    version,
     folder: dir,
     enabled: installed && !existsSync(disabled),
     route: existsSync(mirror) ? "mirror" : "system",
-    find: (version, route, signal) =>
-      findRelease(version, route, signal, (url, options) =>
-        net.fetch(url, options),
+    autoInstall,
+    currentInstallerName,
+    find: (current, route, signal) =>
+      findRelease(
+        current,
+        route,
+        signal,
+        (url, options) => net.fetch(url, options),
+        false,
+        target,
       ),
     notify() {
       if (settings && !settings.isDestroyed())
         settings.webContents.send("updates:status", snapshot());
     },
-    async launch(file, args) {
+    async launch(file, args, restart) {
+      if (process.platform === "linux" && process.env.APPIMAGE) {
+        const dest = process.env.APPIMAGE;
+        const tmp = dest + "." + process.pid + ".tmp";
+        try {
+          copyFileSync(file, tmp);
+          chmodSync(tmp, 0o755);
+          renameSync(tmp, dest);
+        } finally {
+          rmSync(tmp, { force: true });
+        }
+        rmSync(file, { force: true });
+        if (restart) {
+          const child = spawn(dest, [], {
+            detached: true,
+            stdio: "ignore",
+          });
+          await once(child, "spawn");
+          child.unref();
+        }
+        return;
+      }
       const child = spawn(file, args, {
         cwd: dir,
         detached: true,
@@ -45,11 +127,12 @@ export function startUpdates(getWindow, origin) {
     return {
       ...manager.state,
       installed,
+      platform,
       hasToken: existsSync(join(dir, "access.dat")),
     };
   }
   async function install(restart) {
-    if (exiting || manager.state.phase !== "ready") return;
+    if (!autoInstall || exiting || manager.state.phase !== "ready") return;
     const started = await manager.install(restart);
     if (started || !restart) {
       exiting = true;
@@ -57,7 +140,7 @@ export function startUpdates(getWindow, origin) {
     }
   }
   app.on("before-quit", (event) => {
-    if (exiting) return;
+    if (exiting || !autoInstall) return;
     if (manager.state.phase === "installing") event.preventDefault();
     if (manager.state.phase === "ready") {
       event.preventDefault();
@@ -78,6 +161,19 @@ export function startUpdates(getWindow, origin) {
       return;
     if (action === "website")
       void shell.openExternal(releasesURL + "/latest").catch(() => {});
+    if (action === "download") {
+      const update = manager.readyUpdate();
+      if (update) {
+        const prefix =
+          manager.state.route === "mirror" ? "https://gh-proxy.org/" : "";
+        void shell
+          .openExternal(
+            prefix + releasesURL + "/download/v" + update.version + "/" + update.name,
+          )
+          .catch(() => {});
+      }
+      return snapshot();
+    }
     if (action === "status" || !installed) return snapshot();
     if (action === "pause") {
       manager.stop();

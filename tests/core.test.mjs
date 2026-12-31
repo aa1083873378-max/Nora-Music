@@ -6,7 +6,12 @@ import { syncLyrics } from "../lyrics.ts";
 import { once } from "node:events";
 import { flacInfo } from "../audio-info.mjs";
 import { createServer } from "node:http";
-import { musicStore } from "../shared.mjs";
+import { musicStore, defaultDataDir } from "../shared.mjs";
+import { aesLoginStore, defaultLoginDir } from "../login-store.mjs";
+import { randomBytes } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 test("the web launcher skips legacy and mismatched Nora services", async (t) => {
   const info = { name: "Nora", protocol: 2 };
@@ -326,4 +331,63 @@ test("simulated login, credential isolation, pagination, fallback and logout", a
   await post("logout");
   assert.equal(await post("me"), null);
   assert.ok((await post("library")).error);
+});
+
+test("cross-platform default data and login directories preserve Windows paths", () => {
+  assert.equal(
+    defaultDataDir("win32", { LOCALAPPDATA: "C:\\Local" }, "C:\\Users\\u"),
+    join("C:\\Local", "Nidal", "Data"),
+  );
+  assert.equal(
+    defaultDataDir("darwin", {}, "/Users/u"),
+    join("/Users/u", "Library", "Application Support", "Nora", "Data"),
+  );
+  assert.equal(
+    defaultDataDir("linux", { XDG_DATA_HOME: "/custom/data" }, "/home/u"),
+    join("/custom/data", "nora"),
+  );
+  assert.equal(
+    defaultDataDir("linux", {}, "/home/u"),
+    join("/home/u", ".local", "share", "nora"),
+  );
+
+  assert.equal(
+    defaultLoginDir("win32", { LOCALAPPDATA: "C:\\Local" }, "C:\\Users\\u"),
+    join("C:\\Local", "Nora"),
+  );
+  assert.equal(
+    defaultLoginDir("darwin", {}, "/Users/u"),
+    join("/Users/u", "Library", "Application Support", "Nora"),
+  );
+  assert.equal(
+    defaultLoginDir("linux", { XDG_CONFIG_HOME: "/custom/cfg" }, "/home/u"),
+    join("/custom/cfg", "nora"),
+  );
+  assert.equal(
+    defaultLoginDir("linux", {}, "/home/u"),
+    join("/home/u", ".config", "nora"),
+  );
+});
+
+test("aesLoginStore encrypts cookies, rejects tampering, and clears cleanly", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "nora-aes-login-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const key = randomBytes(32);
+  const store = aesLoginStore(dir, () => key);
+  const secret = "MUSIC_U=mock-session-secret";
+  assert.equal(store.read(), "");
+  store.save(secret);
+  const raw = readFileSync(join(dir, "login.dat"));
+  assert.equal(raw.subarray(0, 5).toString("utf8"), "NORA1");
+  assert.ok(!raw.includes(secret));
+  assert.equal(store.read(), secret);
+  // Flip one byte in the ciphertext/tag and confirm decryption fails closed.
+  raw[raw.length - 1] ^= 0xff;
+  writeFileSync(join(dir, "login.dat"), raw);
+  assert.equal(store.read(), "");
+  // Wrong key also fails closed.
+  store.save(secret);
+  assert.equal(aesLoginStore(dir, () => randomBytes(32)).read(), "");
+  store.clear();
+  assert.equal(store.read(), "");
 });

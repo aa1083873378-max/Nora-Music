@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && vite build",
-    "release:win": "npm run dist:win && npm run dist:web && node windows/release.mjs",
+    "release": "node windows/release.mjs --ci",
+    "release:win": "npm run dist:win && npm run dist:web && node windows/release.mjs --win-only",
     "dist:web": "node windows/package-web.mjs",
     "start": "node server.mjs",
     "dev": "vite build --watch",
@@ -13,13 +14,18 @@
     "test:web": "node tests/web.mjs",
     "test:cache": "node tests/cache.mjs",
     "desktop": "npm run build && electron .",
-    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never"
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
+    "dist:win:all": "npm run build && electron-builder --win nsis --x64 --arm64 --publish never",
+    "dist:mac": "npm run build && electron-builder --mac dmg --arm64 --x64 --publish never",
+    "dist:linux": "npm run build && electron-builder --linux AppImage deb --x64 --arm64 --publish never"
   },
   "dependencies": {
-    "@primno/dpapi": "2.0.1",
     "express": "^5.3.0",
     "NeteaseCloudMusicApi": "^4.34.1",
     "qrcode": "^1.5.4"
+  },
+  "optionalDependencies": {
+    "@primno/dpapi": "2.0.1"
   },
   "devDependencies": {
     "@electron/asar": "3.4.1",
@@ -42,8 +48,9 @@
   "engines": {
     "node": ">=24.2.0"
   },
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Nora desktop music player",
+  "homepage": "https://github.com/aa1083873378-max/Nora-Music",
   "author": "Legacy",
   "main": "desktop.mjs",
   "productName": "Nora",
@@ -55,6 +62,7 @@
     },
     "files": [
       "dist/**/*",
+      "build/Nora.png",
       "desktop.mjs",
       "windows/desktop-updates.mjs",
       "windows/manager.mjs",
@@ -79,6 +87,30 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
+    },
+    "mac": {
+      "icon": "build/Nora.png",
+      "category": "public.app-category.music",
+      "darkModeSupport": true,
+      "identity": "-",
+      "files": [
+        "!node_modules/@primno/dpapi/**/*"
+      ],
+      "artifactName": "Nora-${version}-mac-${arch}.${ext}"
+    },
+    "linux": {
+      "icon": "build/Nora.png",
+      "category": "Audio",
+      "maintainer": "Legacy <aa1083873378-max@users.noreply.github.com>",
+      "synopsis": "Third-party NetEase Cloud Music player",
+      "files": [
+        "!node_modules/@primno/dpapi/**/*"
+      ],
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "artifactName": "Nora-${version}-linux-${arch}.${ext}"
     }
   }
 }

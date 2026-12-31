@@ -10,9 +10,17 @@ const limits = {
   playlist: 60,
   lyrics: 200,
 };
-export function musicStore(
-  folder = join(process.env.LOCALAPPDATA || homedir(), "Nidal", "Data"),
+export function defaultDataDir(
+  platform = process.platform,
+  env = process.env,
+  home = homedir(),
 ) {
+  if (platform === "win32") return join(env.LOCALAPPDATA || home, "Nidal", "Data");
+  if (platform === "darwin")
+    return join(home, "Library", "Application Support", "Nora", "Data");
+  return join(env.XDG_DATA_HOME || join(home, ".local", "share"), "nora");
+}
+export function musicStore(folder = defaultDataDir()) {
   let db;
   return function access(scope, { key, op, data, saved, preload }) {
     const match =

@@ -1,0 +1,102 @@
+name: Build
+
+on:
+  workflow_dispatch:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-latest
+          - windows-11-arm
+          - macos-latest
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+  package-windows:
+    runs-on: windows-latest
+    needs: test
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx electron-builder --win nsis --x64 --arm64 --publish never
+      - run: npm run dist:web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-windows
+          if-no-files-found: error
+          path: |
+            release/Nora-Setup-*-x64.exe
+            release/Nora-Setup-*-arm64.exe
+            release/Nora-Web-*.zip
+
+  package-macos:
+    runs-on: macos-latest
+    needs: test
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --mac dmg --arm64 -c.mac.artifactName='Nora-${version}-mac-arm64.${ext}' --publish never
+      - env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --mac dmg --x64 -c.mac.artifactName='Nora-${version}-mac-x64.${ext}' --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-macos
+          if-no-files-found: error
+          path: |
+            release/Nora-*-mac-arm64.dmg
+            release/Nora-*-mac-x64.dmg
+
+  package-linux:
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.event_name == 'workflow_dispatch'
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx electron-builder --linux AppImage deb --x64 -c.linux.artifactName='Nora-${version}-linux-x64.${ext}' --publish never
+      - run: npx electron-builder --linux AppImage deb --arm64 -c.linux.artifactName='Nora-${version}-linux-arm64.${ext}' --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-linux
+          if-no-files-found: error
+          path: |
+            release/Nora-*-linux-x64.AppImage
+            release/Nora-*-linux-arm64.AppImage
+            release/Nora-*-linux-x64.deb
+            release/Nora-*-linux-arm64.deb
