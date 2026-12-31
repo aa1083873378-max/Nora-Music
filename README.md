@@ -75,5 +75,6 @@
 
 - [Legacy](https://github.com/aa1083873378-max) · 项目作者与维护者
 - [Codex](https://github.com/codex)（OpenAI）· AI 辅助开发、性能优化、测试与文档
+- [Antigravity](https://antigravity.google)（Google DeepMind）· 跨平台拓展（macOS / Linux / Windows ARM64）与多平台 CI 发版
 
 Nora 与网易云音乐无隶属关系。
